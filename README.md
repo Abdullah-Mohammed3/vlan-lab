@@ -1,4 +1,4 @@
-# VLAN Lab – EVE-NG
+# VLAN Lab
 
 ## Objective
 Create two VLANs (IT and HR) across two access switches connected to a
