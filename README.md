@@ -1,98 +1,115 @@
-# VLAN Lab
+# VLAN Segmentation with Router-on-a-Stick (Packet Tracer)
 
 ## Objective
-Create two VLANs (IT and HR) across two access switches connected to a
-multilayer switch (MLS), and test connectivity inside each VLAN.
+Design a small 2-tier network with three departments (IT, HR, Finance)
+separated by VLANs, with inter-VLAN routing done by a router
+(Router-on-a-Stick).
 
 ## Topology
 ![Topology](images/topology.png)
 
-- 1 x Multilayer switch (MLS)
-- 2 x Access switches (SW1, SW2)
-- 4 x VPCs
+- 1 x Router (Cisco 2911): R1
+- 1 x Multilayer switch (3560): MLS (core, used as a Layer 2 switch only)
+- 2 x Access switches (2960): SW1, SW2
+- 6 x PCs
+
+The access switches are not connected to each other. Each one connects
+only to the core (MLS).
 
 ## VLAN Table
-| VLAN ID | Name | Subnet          |
-|---------|------|-----------------|
-| 10      | IT   | 192.168.10.0/24 |
-| 20      | HR   | 192.168.20.0/24 |
+| VLAN ID | Name       | Subnet           | Gateway (R1)  |
+|---------|------------|------------------|---------------|
+| 10      | IT         | 192.168.10.0/24  | 192.168.10.1  |
+| 20      | HR         | 192.168.20.0/24  | 192.168.20.1  |
+| 30      | Finance    | 192.168.30.0/24  | 192.168.30.1  |
+| 99      | Management | 192.168.99.0/24  | 192.168.99.1  |
 
 ## Port Assignment
-| Device | Port | Connected To | Mode   | VLAN |
-|--------|------|--------------|--------|------|
-| SW1    | e0/0 | MLS e0/0     | Trunk  | -    |
-| SW1    | e0/3 | VPC3         | Access | 10   |
-| SW1    | e0/2 | VPC4         | Access | 20   |
-| SW2    | e0/1 | MLS e0/1     | Trunk  | -    |
-| SW2    | e0/3 | VPC5         | Access | 10   |
-| SW2    | e0/2 | VPC6         | Access | 20   |
-| MLS    | e0/0 | SW1 e0/0     | Trunk  | -    |
-| MLS    | e0/1 | SW2 e0/1     | Trunk  | -    |
+| Device | Port   | Connected To | Mode   | VLAN |
+|--------|--------|--------------|--------|------|
+| R1     | Gi0/0  | MLS Gi0/1    | Trunk (subinterfaces .10 .20 .30 .99) | - |
+| MLS    | Gi0/1  | R1 Gi0/0     | Trunk  | -    |
+| MLS    | Fa0/1  | SW1 Fa0/24   | Trunk  | -    |
+| MLS    | Fa0/2  | SW2 Fa0/24   | Trunk  | -    |
+| SW1    | Fa0/24 | MLS Fa0/1    | Trunk  | -    |
+| SW1    | Fa0/2  | PC1          | Access | 10   |
+| SW1    | Fa0/3  | PC2          | Access | 20   |
+| SW1    | Fa0/4  | PC3          | Access | 30   |
+| SW2    | Fa0/24 | MLS Fa0/2    | Trunk  | -    |
+| SW2    | Fa0/2  | PC4          | Access | 10   |
+| SW2    | Fa0/3  | PC5          | Access | 20   |
+| SW2    | Fa0/4  | PC6          | Access | 30   |
 
-## Configuration Steps
+All trunks allow only VLANs `10,20,30,99`.
 
-### 1. SW1 and SW2
-- Created VLAN 10 (IT) and VLAN 20 (HR).
-- Set the PC ports to access mode and assigned each one to its VLAN:
-  `switchport mode access`
-  `switchport access vlan <id>`
-- Set the uplink to the MLS as a trunk:
-  `switchport trunk encapsulation dot1q`
-  `switchport mode trunk`
+## PC Addressing
+| PC  | VLAN | IP             | Gateway      |
+|-----|------|----------------|--------------|
+| PC1 | 10   | 192.168.10.11  | 192.168.10.1 |
+| PC4 | 10   | 192.168.10.12  | 192.168.10.1 |
+| PC2 | 20   | 192.168.20.11  | 192.168.20.1 |
+| PC5 | 20   | 192.168.20.12  | 192.168.20.1 |
+| PC3 | 30   | 192.168.30.11  | 192.168.30.1 |
+| PC6 | 30   | 192.168.30.12  | 192.168.30.1 |
 
-### 2. MLS
-- Created VLAN 10 and VLAN 20.
-- Set the links to SW1 and SW2 as 802.1Q trunks:
-  `switchport trunk encapsulation dot1q`
-  `switchport mode trunk`
-- Created the VLAN interfaces (SVIs) for VLAN 10 and VLAN 20.
+## What I Configured
+1. Created VLANs 10, 20, 30 and 99 on all three switches.
+2. Set the PC ports as access ports, each in its VLAN.
+3. Set all uplinks as 802.1Q trunks with an allowed VLAN list
+   (only the VLANs that are needed).
+4. Configured Router-on-a-Stick on R1: one subinterface per VLAN
+   (`encapsulation dot1Q <id>` + gateway IP).
 
-### 3. Testing
-- Pinged PCs in the same VLAN, including across both switches.
-- Pinged PCs in different VLANs to confirm they are isolated.
+## Verification
+Commands used:
+- `show vlan brief`
+- `show interfaces trunk`
+- `show ip interface brief` (R1)
 
-## Screenshots
+### Screenshots
+**VLANs**
 
-### VLANs on SW1
-![VLAN brief SW1](images/sw1-vlan-brief.png)
+![VLAN brief](images/vlan-brief.png)
 
-### VLANs on SW2
-![VLAN brief SW2](images/sw2-vlan-brief.png)
+**Trunks on MLS**
 
-### Trunk Status
-![Trunk status](images/trunk-status.png)
+![Trunk MLS](images/trunk-mls.png)
 
-### Connectivity Test
-![Ping VLAN 10](images/ping-vlan10.png)
-![Ping VLAN 20](images/ping-vlan20.png)
+**Router subinterfaces**
 
-## Results
-- VLAN 10 <-> VLAN 10: ping successful (across both switches).
-- VLAN 20 <-> VLAN 20: ping successful (across both switches).
-- VLAN 10 <-> VLAN 20: not reachable. This is expected at this stage,
-  because inter-VLAN routing is not enabled yet.
+![R1 interfaces](images/r1-interfaces.png)
+
+**Inter-VLAN ping**
+
+![Inter-VLAN ping](images/ping-inter-vlan.png)
+
+## Test Results
+| From | To | Expected | Result |
+|------|----|----------|--------|
+| PC1 (VLAN 10) | PC4 (VLAN 10) | Success | Success (TTL=128, no router) |
+| PC1 (VLAN 10) | 192.168.10.1 (gateway) | Success | Success (TTL=255) |
+| PC1 (VLAN 10) | PC2 (VLAN 20) | Success | Success (TTL=127, via R1) |
+| PC1 (VLAN 10) | PC6 (VLAN 30) | Success | Success (TTL=127, via R1) |
+
+The TTL drops from 128 to 127 when traffic crosses VLANs, which shows
+the packet went through the router. The first ping sometimes times out
+because of ARP; this is normal.
 
 ## Device Configs
-Full running configs are in the [`configs`](configs/) folder:
+- [R1](configs/R1.txt)
 - [MLS](configs/MLS.txt)
 - [SW1](configs/SW1.txt)
 - [SW2](configs/SW2.txt)
 
-## Verification Commands
-- `show vlan brief`
-- `show interfaces trunk`
-- `show ip interface brief`
-
-## Next Step
-- Enable inter-VLAN routing on the MLS (`ip routing` + SVIs) and set the
-  default gateway on each VPC, so the two VLANs can communicate.
+## Next Steps
+- Management VLAN: IP addresses on VLAN 99 for the switches.
+- Hardening: shut down unused ports and disable DTP with
+  `switchport nonegotiate`.
 
 ## What I Learned
-- How to create VLANs and assign access ports.
-- How 802.1Q trunk links carry multiple VLANs between switches.
-- VLANs isolate traffic at Layer 2, so a Layer 3 device is needed for
-  communication between them.
+- VLANs must exist on every switch the traffic passes through.
+- Trunks should be configured manually, with an allowed VLAN list.
+- Router-on-a-Stick uses one trunk link with one subinterface per VLAN.
 
 ## Tools
-- EVE-NG
-- Cisco IOL (switches), VPCS (end devices)
+- Cisco Packet Tracer
