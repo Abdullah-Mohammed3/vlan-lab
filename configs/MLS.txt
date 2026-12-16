@@ -52,8 +52,6 @@ interface FastEthernet0/2
  switchport mode trunk
 !
 interface FastEthernet0/3
- switchport trunk native vlan 999
- switchport trunk allowed vlan 10,20,30,99,999
 !
 interface FastEthernet0/4
 !
